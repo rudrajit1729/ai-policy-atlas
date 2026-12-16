@@ -406,6 +406,11 @@ table.rmx th.rowh .rdef { display: block; font-weight: 400; font-size: 0.6875rem
 table.rmx ul.blines{list-style:none;margin:4px 0 0;padding:0}table.rmx ul.blines li{display:block;font-size:.72rem;line-height:1.35;margin:0 0 4px}
 table.rmx ul.blines li.sub{margin-left:10px;font-style:italic;color:var(--muted)}table.rmx ul.blines li.sub .kb{font-style:normal;opacity:1}table.rmx ul.blines .kb{font-size:9.5px;margin-right:2px}
 .mx-scroll table.rmx{min-width:1150px;table-layout:fixed}
+
+.howto{max-width:82ch;margin:12px 0 6px;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--sunk);font-size:.93em;line-height:1.5}
+
+@media (min-width: 1100px) { .mx-wrap.mx-scroll[data-keep="rmatrix"], .mx-wrap.mx-scroll[data-keep="rduty"] { width: min(1680px, calc(100vw - 48px)); margin-left: calc((100% - min(1680px, calc(100vw - 48px))) / 2); } }
+table.rmx ul.blines li { font-size: .76rem; }
 </style>
 </head>
 <body>
@@ -426,8 +431,8 @@ table.rmx ul.blines li.sub{margin-left:10px;font-style:italic;color:var(--muted)
 "use strict";
 // D68: the atlas is a set of pages. The policy set (rules, recommendations, facts and warnings) is what is counted; other
 // coded text (templates, descriptions, reasons, definitions, resources) has its own page and is never counted in it.
-const TABS = [["overview", "Overview"], ["report", "Report"], ["policies", "Policy set"], ["cpolicies", "CS course policies"], ["instructors", "Instructors"], ["students", "Students"], ["roles", "Other roles"], ["matrix", "Matrix"], ["other", "Other coded text"],
-  ["universities", "Universities"], ["courses", "CS course coverage"], ["draft", "Draft a policy"], ["label", "Policy label"], ["method", "Method and reliability"]];
+const TABS = [["overview", "Overview"], ["instructors", "Instructors"], ["students", "Students"], ["roles", "Other roles"], ["universities", "Universities"], ["report", "Report"],
+  ["policies", "Policy set"], ["cpolicies", "CS course policies"], ["matrix", "Matrix"], ["other", "Other coded text"], ["courses", "CS course coverage"], ["draft", "Draft a policy"], ["label", "Policy label"], ["method", "Method and reliability"]];
 const SUBS = { rr: "Rules and recommendations", fact: "Facts and warnings", template: "Templates", description: "Descriptions", other: "Reasons, definitions, resources" };
 const SUBNOTE = { rr: "What institutions or courses require, permit, forbid or advise. The core of the policy set.",
   fact: "What policies say about AI itself: errors, fabricated citations, bias, data retention. Part of the policy set: they explain why the rules exist.",
@@ -1134,11 +1139,14 @@ function renderRolePage(rk, roleTabs) {
   const smax = Math.max(1, ...STGS.map(([g]) => part.stage_table[g] || 0)), wts = STGS.map(([g]) => part.stage_table[g] ? 1 + 1.6 * Math.pow(part.stage_table[g] / smax, 0.6) : 0.45), wsum = wts.reduce((a, b) => a + b, 0);
   const cols = `<colgroup><col style="width:150px">${wts.map(w => `<col style="width:${(100 * w / wsum * 0.84).toFixed(1)}%">`).join("")}<col style="width:48px"></colgroup>`;
   const head = `<tr><th>${esc(R.label)}: stance ↓ · when →</th>${STGS.map(([g, l]) => `<th>${esc(l)}</th>`).join("")}<th class="num">All</th></tr>`;
-  const body = part.stances.filter(x => x.id !== "context").map(x => `<tr><th class="rowh">${chip(x.id)}<span class="rdef">${esc(x.def)}</span></th>${STGS.map(([g]) => { const c = part.matrix[x.id][g]; if (!c.n) return `<td></td>`;
+  const rowOf = x => `<tr><th class="rowh">${chip(x.id)}<span class="rdef">${esc(x.def)}</span></th>${STGS.map(([g]) => { const c = part.matrix[x.id][g]; if (!c.n) return `<td></td>`;
     const a = 0.05 + 0.3 * Math.sqrt(c.n / mx), k = x.id + "|" + g;
-    return `<td><div class="cell" role="button" tabindex="0" data-rcell="${k}" aria-pressed="${st.rCell === k}" style="background:color-mix(in srgb, var(--accent) ${Math.round(a * 100)}%, transparent)"><span class="n">${plural(c.n, "policy", "policies")}</span><ul class="blines">${(c.lines || []).map(([t, l, n, ind]) => `<li class="${ind ? "sub" : ""}">${t === "fact" ? "" : kb(t)} ${esc(l.replace(/\.$/, ""))}${ind ? "" : ` <span class="count">(${n})</span>`}</li>`).join("")}</ul></div></td>`; }).join("")}<td class="num"><b>${x.n}</b></td></tr>`).join("")
-    + `<tr class="tot"><th class="rowh">All stances</th>${STGS.map(([g]) => `<td class="num">${part.stage_table[g] || "–"}</td>`).join("")}<td class="num"><b>${part.n_table}</b></td></tr>`;
-  const item = it => `<details class="rpol${it.general ? " general" : ""}" id="rp-${esc(it.ids[0])}" data-rids="${esc(it.ids.join(","))}" data-rlayer="${part.layer}" ${it.ids.includes(st.rPid) ? "open" : ""}><summary><span class="rs">${esc(it.directive)}${it.general ? ` <span class="gtag" title="A general academic-integrity or procedural rule restated in an AI document">general rule</span>` : ""}</span>${it.variants && it.variants.length ? `<span class="rvars">${it.variants.map(v => `<span class="rvar" title="${esc(v.directive)}"><b>Variant:</b> ${esc(v.differs)} · ${v.kind && v.kind !== it.kind ? kb(v.kind) + " · " : ""}${plural(v.n_unis, "university", "universities")} · ${esc(v.id)}</span>`).join("")}</span>` : ""}
+    return `<td><div class="cell" role="button" tabindex="0" data-rcell="${k}" aria-pressed="${st.rCell === k}" style="background:color-mix(in srgb, var(--accent) ${Math.round(a * 100)}%, transparent)"><span class="n">${plural(c.n, "policy", "policies")}</span><ul class="blines">${(c.lines || []).map(([t, l, n, ind]) => `<li class="${ind ? "sub" : ""}">${t === "fact" ? "" : kb(t)} ${esc(l.replace(/\.$/, ""))}${ind ? "" : ` <span class="count">(${n})</span>`}</li>`).join("")}</ul></div></td>`; }).join("")}<td class="num"><b>${x.n}</b></td></tr>`;
+  const mainS = part.stances.filter(x => x.id !== "context" && x.id !== "none"), dutyS = part.stances.find(x => x.id === "none");
+  const totN = g => mainS.reduce((a, x) => a + (part.matrix[x.id][g] ? part.matrix[x.id][g].n : 0), 0);
+  const body = mainS.map(rowOf).join("") + `<tr class="tot"><th class="rowh">All stances</th>${STGS.map(([g]) => `<td class="num">${totN(g) || "–"}</td>`).join("")}<td class="num"><b>${mainS.reduce((a, x) => a + x.n, 0)}</b></td></tr>`;
+  const dutyBody = dutyS ? rowOf(dutyS) : "";
+  const item = it => `<details class="rpol${it.general ? " general" : ""}" id="rp-${esc(it.ids[0])}" data-rids="${esc(it.ids.join(","))}" data-slayer="${part.layer}" ${it.ids.includes(st.rPid) ? "open" : ""}><summary><span class="rs">${esc(it.directive)}${it.general ? ` <span class="gtag" title="A general academic-integrity or procedural rule restated in an AI document">general rule</span>` : ""}</span>${it.variants && it.variants.length ? `<span class="rvars">${it.variants.map(v => `<span class="rvar" title="${esc(v.directive)}"><b>Variant:</b> ${esc(v.differs)} · ${v.kind && v.kind !== it.kind ? kb(v.kind) + " · " : ""}${plural(v.n_unis, "university", "universities")} · ${esc(v.id)}</span>`).join("")}</span>` : ""}
       <span class="rmeta">${it.kind.split(", ").map(k => kb(k)).join(" ")} · ${plural(it.n_unis, "university", "universities")}, ${plural(it.n, "statement", "statements")}${it.levels.length ? " · " + it.levels.join(" ") : ""} · ${it.ids.map(id => `<a href="#${R.slug}/${part.layer}/${esc(id)}" class="plink" title="Link to this policy">${esc(id)}</a>`).join(", ")}</span></summary><div class="rstm">${it.ids.includes(st.rPid) ? it.ids.map(id => stmHTML(part.layer, id)).join("") : ""}</div></details>`;
   const groupsHTML = g => g.groups.map(gr => `<div class="rgroup">${gr.label ? `<h5>${kb(gr.tag)} ${esc(gr.label.replace(/\.$/, ""))} <span class="count">${plural(gr.n, "policy", "policies")}</span></h5>` : ""}${gr.items.map(item).join("")}</div>`).join("");
   let panel = "";
@@ -1157,12 +1165,17 @@ function renderRolePage(rk, roleTabs) {
     <div class="subtabs" role="tablist">${R.parts.map(p => `<button role="tab" data-rpart="${p.layer}" aria-selected="${p.layer === part.layer}">${esc(p.title)}<span class="cnt">${p.n}</span></button>`).join("")}</div>
     ${R.audience ? `<p class="audience">${esc(R.audience)}</p>` : ""}
     ${reading(part.intro || `${plural(part.n, "policy", "policies")} for ${who}, from ${part.n_statements.toLocaleString()} statements at ${part.n_unis} universities.`)}
-    <h3 class="sub">Bird’s-eye view of policies for ${esc(who)}: ${esc(part.title)}</h3>
-    <p class="note">Each theme says who it addresses. ${kb("asked")} ${WHO} are expected to do it: the policy says they should or must. ${kb("choice")} ${WHO} may do it, or not: the choice is theirs. Rows are stances; columns are when in the course a policy applies. The number after each theme is how many policies it holds; darker cells hold more. Select a cell to read its policies beside the matrix. “13 universities, 15 statements” means 15 statements from 13 different universities were merged into one policy.</p>
+    <div class="howto"><b>How to read this page.</b> A <i>policy</i> is one thing asked of ${WHO}; statements from different universities that ask the same thing are merged into one policy. Each policy is placed by its <i>stance</i> (what it does about AI use) and by <i>when</i> in the course it applies, and tagged ${kb("asked")} (${WHO} should or must do it) or ${kb("choice")} (${WHO} may do it, or not). The page has three parts: (1) an overview of the stances, (2) the cross-cutting duties, which hold whatever stance is taken, and (3) every policy, with the statements behind it.</div>
+    <h3 class="sub">1. Overview of what institutions ask of ${esc(WHO)}</h3>
+    <p class="note">Rows are stances, from the most restrictive to the most open; columns are when in the course a policy applies. Each cell lists its themes, each naming who acts and tagged Expected or Choice; the number after a theme is how many policies it holds, and darker cells hold more. Empty cells are findings: no policy at this level takes that stance at that point. Select a cell to read its policies beside the table.</p>
     <div class="mx-wrap mx-scroll" data-keep="rmatrix"><table class="mx rmx">${cols}<thead>${head}</thead><tbody>${body}</tbody></table></div>
-    ${part.context_note ? `<p class="note" style="max-width:80ch">${esc(part.context_note)}</p>` : ""}
     ${part.gaps ? `<p class="gaps">${esc(part.gaps)}</p>` : ""}
-    <h3 class="sub" id="rlist">All policies by stance</h3>${list}${ROLESD.accessed ? `<p class="note" style="max-width:80ch;margin-top:18px">${esc(ROLESD.accessed)}</p>` : ""}${panel}`;
+    ${dutyS ? `<h3 class="sub">2. Cross-cutting duties: asked of ${esc(WHO)} whatever they decide about AI</h3>
+    <p class="note">These ${plural(dutyS.n, "policy", "policies")}, stated by ${dutyS.n_unis} universities, take no stance on AI use itself: they ask ${WHO} to do things that hold whether AI is banned, limited or welcome, such as stating the rules in the syllabus or talking with a student before reporting misuse. They are kept out of the overview so that its rows show only stances.</p>
+    <div class="mx-wrap mx-scroll" data-keep="rduty"><table class="mx rmx">${cols}<thead>${head.replace(/stance ↓ · when →/, "when →")}</thead><tbody>${dutyBody}</tbody></table></div>` : ""}
+    ${part.context_note ? `<p class="note" style="max-width:80ch">${esc(part.context_note)}</p>` : ""}
+    <h3 class="sub" id="rlist">3. Every policy, by stance</h3>
+    <p class="note">Open a stance to read its policies by when they apply and by theme. Open a policy (its sentence or the arrow) to see each university’s statement in its own words, with a link to the source. Variants are policies that make the same point with a difference, noted in a few words.</p>${list}${ROLESD.accessed ? `<p class="note" style="max-width:80ch;margin-top:18px">${esc(ROLESD.accessed)}</p>` : ""}${panel}`;
 }
 function stmHTML(layer, pid) {
   const xs = layer === "course" ? (CSTM.get(pid) || []).map(x => ({ anchor: x.anchor, uni: x.uni, link: x.link, where: x.course || x.slot }))
@@ -1170,7 +1183,7 @@ function stmHTML(layer, pid) {
   xs.sort((a, b) => a.uni.localeCompare(b.uni));
   return `<p class="note">${xs.length} ${xs.length === 1 ? "statement" : "statements"} in the institutions' own words:</p><ul class="rquotes">${xs.map(x => `<li><q>${esc(x.anchor)}</q> <span class="note">${esc(x.uni)}${x.where ? " · " + esc(x.where) : ""} · <a href="${esc(x.link)}" target="_blank" rel="noopener">source ↗</a></span></li>`).join("")}</ul>`;
 }
-document.addEventListener("toggle", e => { const d = e.target; if (d.matches && d.matches("details.rpol") && d.open) { const b = d.querySelector(".rstm"); if (b && !b.innerHTML) b.innerHTML = (d.dataset.rids || d.dataset.rpid || "").split(",").map(id => stmHTML(d.dataset.rlayer || st.rPart || "inst", id)).join(""); } }, true);
+document.addEventListener("toggle", e => { const d = e.target; if (d.matches && d.matches("details.rpol") && d.open) { const b = d.querySelector(".rstm"); if (b && !b.innerHTML) b.innerHTML = (d.dataset.rids || d.dataset.rpid || "").split(",").map(id => stmHTML(d.dataset.slayer || st.rPart || "inst", id)).join(""); } }, true);
 function fitMatrix() {
   for (const w of document.querySelectorAll(".mx-scroll")) { w.classList.remove("boxed"); w.classList.toggle("boxed", innerWidth < 900 || w.scrollWidth > w.clientWidth + 1); }
 }

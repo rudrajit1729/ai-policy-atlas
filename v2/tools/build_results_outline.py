@@ -36,27 +36,27 @@ def chip(t):
 
 
 def figure1():
-    S = [x for x in INST["stances"] if x["id"] != "context"]
-    h = ["<p class='cap'><b>Figure 1.</b> What institutions ask of instructors: 244 policies by stance (rows) and when in the course they apply (columns). Each cell: policies (Expected / Choice). Empty cells: no policy. Not shown: 5 facts and warnings.</p>",
-         "<table class='fig'><tr><th>Stance</th>" + "".join(f"<th>{SH[g]}</th>" for g in STG) + "<th>All</th></tr>"]
-    mx = max(len(g["policies"]) for x in S for g in x["stages"])
-    for x in S:
-        row = f"<tr><th>{e(LAB[x['id']])}</th>"
-        for g in STG:
-            sg = next((z for z in x["stages"] if z["id"] == g), None)
-            if not sg:
-                row += "<td></td>"
-                continue
-            n = len(sg["policies"])
-            a = sum(q["tag"] == "asked" for q in sg["policies"])
-            c = sum(q["tag"] == "choice" for q in sg["policies"])
-            shade = 0.06 + 0.4 * (n / mx) ** 0.5
-            row += f"<td style='background:rgba(31,90,115,{shade:.2f})'><b>{n}</b><br><span class='sm'>{a} / {c}</span></td>"
-        a = sum(q["tag"] == "asked" for g in x["stages"] for q in g["policies"])
-        c = sum(q["tag"] == "choice" for g in x["stages"] for q in g["policies"])
-        h.append(row + f"<td class='tot'><b>{x['n']}</b><br><span class='sm'>{a} / {c}</span></td></tr>")
-    h.append("<tr class='tot'><th>All</th>" + "".join(f"<td>{INST['stage_table'][g] or '–'}</td>" for g in STG) + f"<td>{INST['n_table']}</td></tr></table>")
-    return "".join(h)
+    def table(S, first, tot):
+        mx = max(len(g["policies"]) for x in INST["stances"] if x["id"] not in ("context",) for g in x["stages"])
+        h = [f"<table class='fig'><tr><th>{first}</th>" + "".join(f"<th>{SH[g]}</th>" for g in STG) + "<th>All</th></tr>"]
+        for x in S:
+            row = f"<tr><th>{e(LAB[x['id']])}</th>"
+            for g in STG:
+                sg = next((z for z in x["stages"] if z["id"] == g), None)
+                n = len(sg["policies"]) if sg else 0
+                row += f"<td style='background:rgba(31,90,115,{0.06 + 0.4 * (n / mx) ** 0.5:.2f})'><b>{n}</b></td>" if n else "<td></td>"
+            h.append(row + f"<td class='tot'><b>{x['n']}</b></td></tr>")
+        if tot:
+            col = lambda g: sum(len(z["policies"]) for x in S for z in x["stages"] if z["id"] == g)
+            h.append("<tr class='tot'><th>All stances</th>" + "".join(f"<td>{col(g) or '–'}</td>" for g in STG) + f"<td>{sum(x['n'] for x in S)}</td></tr>")
+        return "".join(h) + "</table>"
+    S = [x for x in INST["stances"] if x["id"] not in ("context", "none")]
+    D = [x for x in INST["stances"] if x["id"] == "none"]
+    n = sum(x["n"] for x in S)
+    return (f"<p class='cap'><b>Figure 1.</b> What institutions ask of instructors: the {n} policies that take a stance on AI, by stance (rows) and when in the course they apply (columns). "
+            "Each cell: number of policies; empty cells: no policy.</p>" + table(S, "Stance", True)
+            + f"<p class='cap'>Below it, shown apart because they hold whatever stance is taken: the {D[0]['n']} cross-cutting duties, at {D[0]['n_unis']} universities. Not shown: 5 facts and warnings.</p>"
+            + table(D, "", False))
 
 
 def rows_for(x, with_stance=False):
