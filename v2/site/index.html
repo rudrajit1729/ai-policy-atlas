@@ -431,7 +431,7 @@ table.rmx ul.blines li { font-size: .76rem; }
 "use strict";
 // D68: the atlas is a set of pages. The policy set (rules, recommendations, facts and warnings) is what is counted; other
 // coded text (templates, descriptions, reasons, definitions, resources) has its own page and is never counted in it.
-const TABS = [["overview", "Overview"], ["instructors", "Instructors"], ["students", "Students"], ["roles", "Other roles"], ["universities", "Universities"], ["report", "Report"],
+const TABS = [["overview", "Overview"], ["instructors", "Instructor-facing"], ["students", "Student-facing"], ["roles", "Other roles"], ["universities", "Universities"], ["report", "Report"],
   ["policies", "Policy set"], ["cpolicies", "CS course policies"], ["matrix", "Matrix"], ["other", "Other coded text"], ["courses", "CS course coverage"], ["draft", "Draft a policy"], ["label", "Policy label"], ["method", "Method and reliability"]];
 const SUBS = { rr: "Rules and recommendations", fact: "Facts and warnings", template: "Templates", description: "Descriptions", other: "Reasons, definitions, resources" };
 const SUBNOTE = { rr: "What institutions or courses require, permit, forbid or advise. The core of the policy set.",
@@ -1138,7 +1138,7 @@ function renderRolePage(rk, roleTabs) {
 
   const smax = Math.max(1, ...STGS.map(([g]) => part.stage_table[g] || 0)), wts = STGS.map(([g]) => part.stage_table[g] ? 1 + 1.6 * Math.pow(part.stage_table[g] / smax, 0.6) : 0.45), wsum = wts.reduce((a, b) => a + b, 0);
   const cols = `<colgroup><col style="width:150px">${wts.map(w => `<col style="width:${(100 * w / wsum * 0.84).toFixed(1)}%">`).join("")}<col style="width:48px"></colgroup>`;
-  const head = `<tr><th>${esc(R.label)}: stance ↓ · when →</th>${STGS.map(([g, l]) => `<th>${esc(l)}</th>`).join("")}<th class="num">All</th></tr>`;
+  const head = `<tr><th>${esc({ instructor: "Instructor-facing", student: "Student-facing" }[rk] || R.label)}: stance ↓ · when →</th>${STGS.map(([g, l]) => `<th>${esc(l)}</th>`).join("")}<th class="num">All</th></tr>`;
   const rowOf = x => `<tr><th class="rowh">${chip(x.id)}<span class="rdef">${esc(x.def)}</span></th>${STGS.map(([g]) => { const c = part.matrix[x.id][g]; if (!c.n) return `<td></td>`;
     const a = 0.05 + 0.3 * Math.sqrt(c.n / mx), k = x.id + "|" + g;
     return `<td><div class="cell" role="button" tabindex="0" data-rcell="${k}" aria-pressed="${st.rCell === k}" style="background:color-mix(in srgb, var(--accent) ${Math.round(a * 100)}%, transparent)"><span class="n">${plural(c.n, "policy", "policies")}</span><ul class="blines">${(c.lines || []).map(([t, l, n, ind]) => `<li class="${ind ? "sub" : ""}">${t === "fact" ? "" : kb(t)} ${esc(l.replace(/\.$/, ""))}${ind ? "" : ` <span class="count">(${n})</span>`}</li>`).join("")}</ul></div></td>`; }).join("")}<td class="num"><b>${x.n}</b></td></tr>`;
@@ -1159,7 +1159,7 @@ function renderRolePage(rk, roleTabs) {
       ${x.prose ? `<p class="rprose">${esc(x.prose)}</p>` : ""}
       ${x.stages.map(g => `<div class="rtheme"><h4>${esc(g.label)} <span class="count">${g.policies.length}</span></h4>${groupsHTML(g)}</div>`).join("")}</details>`).join("");
   const doc = RDOC[rk] ? `<a class="docbtn" href="data/${RDOC[rk]}" download>Download the ${esc(R.label.slice(0, -1).toLowerCase())} document <span class="ext">Word</span></a>` : "";
-  return `${pageHead(roleTabs ? "Other roles" : R.label, roleTabs ? `Staff and administrators, and policies addressed to everyone in a university (which apply to students and instructors too): grouped by stance, then by course stage.` : `What university, school and department policies, and CS course syllabi, ask of ${who}: grouped by stance, then by course stage, then by what they ask. Open a policy to read every statement behind it, with links to the sources.`)}
+  return `${pageHead(roleTabs ? "Other roles" : ({ instructor: "Instructor-facing policies", student: "Student-facing policies" }[rk] || R.label), roleTabs ? `Staff and administrators, and policies addressed to everyone in a university (which apply to students and instructors too): grouped by stance, then by course stage.` : `${rk === "instructor" ? "Policies addressed to instructors" : rk === "student" ? "Policies addressed to students" : "Policies addressed to " + who}: what university, school and department policies, and CS course syllabi, ask of ${who}, grouped by stance, then by course stage, then by what they ask. Open a policy to read every statement behind it, with links to the sources.`)}
     <div class="actions">${doc}${csvBar("students")}</div>
     ${roleTabs || ""}
     <div class="subtabs" role="tablist">${R.parts.map(p => `<button role="tab" data-rpart="${p.layer}" aria-selected="${p.layer === part.layer}">${esc(p.title)}<span class="cnt">${p.n}</span></button>`).join("")}</div>
